@@ -1,0 +1,3 @@
+/* Built by tools/build_perry_stats.py from Perry's code, its event log and its session transcripts. Do not edit by hand.
+   What each number is: the note at the top of that script. */
+window.PERRY_STATS = {"built":"2026-12-02","py_lines":7877,"protocol_tokens":27000,"agent_files":11,"runs":377,"programs":5,"gates":142,"admitted":73,"refuted":21,"compactions":11,"events":4100,"turns":13591,"tool_calls":15115,"from":"2026-10-13","to":"2026-11-28","tokens_all":2126304847,"tokens_new":111303048,"tokens_out":17696768,"rhomin":{"tokens_all":644683770,"tokens_new":30049301,"tokens_out":4015598,"sessions":3,"days":[["13 Oct 2026",2059165],["14 Oct 2026",10914200],["16 Oct 2026",16212339],["28 Oct 2026",16609290],["24 Nov 2026",22681552],["25 Nov 2026",30049301]]}};

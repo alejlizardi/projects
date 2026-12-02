@@ -1,0 +1,164 @@
+/* Walkthrough 1: Perry. PROTOTYPE LOOK (dark blue-black, IBM Plex): not yet reviewed by Alejandro.
+   Same mechanics as the other two walkthroughs (a video that pauses). Adapted from the kit's valuation walkthrough. */
+:root {
+  color-scheme: dark;
+  --bg: #10141b; --panel: #161b24; --line: #283040; --fg: #eef1f5; --soft: #9aa5b6; --faint: #5d6878;
+  --claim: #9db7e8; --ok: #e2b04a; --imp: #7387a6; --bad: #c9614f; --lean: #58c4a0; --new: #8fb4ff;
+  --font: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+
+.stage { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); padding: 16px clamp(16px, 4vw, 56px) clamp(14px, 3vh, 30px); }
+.stage > * { width: min(1180px, 100%); justify-self: center; }
+
+/* progress bar */
+.bar { display: flex; align-items: center; gap: 14px; width: 100%; }
+.home { text-decoration: none; font-weight: 700; font-size: 14px; color: var(--soft); white-space: nowrap; margin-right: 4px; transition: color .2s ease; } .home:hover { color: var(--fg); }
+.rail { flex: 1; display: flex; gap: 5px; }
+.pip { flex: 1; height: 18px; padding: 7px 0; border: 0; background: none; cursor: pointer; }
+.pip::before { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--line); transition: background-color .35s ease; }
+.pip.done::before { background: var(--faint); } .pip.on::before { background: var(--fg); }
+.count { font: 400 13px var(--mono); color: var(--soft); min-width: 5.5ch; text-align: right; }
+.next, .back { border: 0; border-radius: 999px; cursor: pointer; font-weight: 700; font-size: 15px; transition: transform .15s ease, opacity .2s ease; }
+.next { background: var(--fg); color: var(--bg); padding: 10px 22px; }
+.back { background: none; color: var(--soft); width: 36px; height: 36px; font-size: 18px; }
+.next:hover { transform: scale(1.04); } .back:hover { color: var(--fg); } .back:disabled { opacity: .25; cursor: default; }
+:focus-visible { outline: 2px solid var(--new); outline-offset: 3px; }
+
+/* the sentence: top left */
+.caps { display: grid; padding: clamp(16px, 4vh, 40px) 0 clamp(12px, 2.6vh, 26px); min-height: clamp(128px, 22vh, 210px); align-content: start; }
+.cap { grid-area: 1 / 1; max-width: 900px; opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .4s ease, transform .55s var(--ease), visibility 0s .4s; }
+.cap.on { opacity: 1; visibility: visible; transform: none; transition-delay: .1s, .1s, 0s; }
+.cap h2 { margin: 0; font-weight: 700; font-size: clamp(26px, 3.6vw, 50px); line-height: 1.06; letter-spacing: -.03em; text-wrap: balance; }
+.cap p { margin: 14px 0 0; font-size: clamp(16px, 1.55vw, 21px); line-height: 1.42; color: var(--soft); max-width: 64ch; }
+
+.viz { position: relative; min-height: 0; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-start; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s .45s; }
+.view.on { opacity: 1; visibility: visible; transition-delay: .3s, 0s; }
+
+/* goal, problem, solution: the same sizes and place as in the other two walkthroughs */
+.stage[data-layout="intro"] .caps { display: none; } .stage[data-layout="intro"] .viz { grid-row: 2 / 4; }
+.intro { justify-content: center; gap: clamp(22px, 5.5vh, 60px); max-width: 980px; width: 100%; margin: 0 auto; }
+.intro .row { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .7s var(--ease); }
+.intro[data-level="1"] .row[data-n="1"], .intro[data-level="2"] .row[data-n="2"], .intro[data-level="3"] .row[data-n="3"] { opacity: 1; transform: none; }
+.intro[data-level="2"] .row[data-n="1"], .intro[data-level="3"] .row[data-n="1"], .intro[data-level="3"] .row[data-n="2"] { opacity: .38; transform: none; }
+.intro .row > span { display: block; font-size: clamp(15px, 1.5vw, 19px); font-weight: 700; color: var(--soft); margin-bottom: 8px; }
+.intro .row[data-n="2"] > span { color: var(--bad); } .intro .row[data-n="3"] > span { color: var(--ok); }
+.intro h2 { margin: 0; font-weight: 700; font-size: clamp(27px, min(4.6vw, 7vh), 62px); line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; }
+.nb { white-space: nowrap; }
+.intro p { margin: 12px 0 0; font-size: clamp(16px, min(1.72vw, 2.8vh), 23px); font-weight: 500; color: var(--soft); max-width: 46ch; }
+
+/* ---------------------------------------------------------------- step 4: the agent roles, eight cards
+   Each card's outline is an SVG path drawn by perry.js: a rectangle with superellipse corners (the continuous corner
+   of Apple's interface), in the card's own color (--c). Plain border-radius would give ordinary round corners. */
+.roles { justify-content: center; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: clamp(10px, 1.4vw, 18px); }
+.card { position: relative; min-width: 0; min-height: clamp(118px, 21vh, 184px); padding: clamp(14px, 2.5vh, 26px) clamp(15px, 1.7vw, 25px); opacity: 0; transform: translateY(14px); transition: opacity .3s ease, transform 0s .3s; }
+.roles.on .card { opacity: 1; transform: none; transition: opacity .55s ease, transform .7s var(--ease); transition-delay: calc(.4s + var(--i) * .11s); }
+.card .sq { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.card .sq path { fill: var(--panel); fill: color-mix(in srgb, var(--c) 4%, var(--panel)); stroke: var(--c); stroke-width: 1.25; }
+.card h3 { position: relative; margin: 0; font-weight: 700; font-size: clamp(17px, 1.6vw, 23px); line-height: 1.15; letter-spacing: -.02em; }
+.card p { position: relative; margin: 9px 0 0; font-size: clamp(13px, 1.12vw, 16px); line-height: 1.4; color: var(--soft); }
+
+/* ---------------------------------------------------------------- steps 5 and 6: the cone */
+/* the sentence shrinks to one line here, so the cone can take most of the screen's height */
+.stage[data-layout="tree"] .caps, .stage[data-layout="papers"] .caps { min-height: 0; padding: 12px 0 0; }
+.stage[data-layout="tree"] .cap, .stage[data-layout="papers"] .cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; max-width: none; }
+.stage[data-layout="tree"] .cap h2 { font-size: clamp(20px, 2.1vw, 28px); }   /* the papers step keeps the full-size title (John, 2026-12-02) */
+.stage[data-layout="tree"] .cap p, .stage[data-layout="papers"] .cap p { margin: 0; font-size: clamp(14px, 1.15vw, 16px); max-width: none; }
+.stage[data-layout="tree"] > .caps, .stage[data-layout="tree"] > .viz, .stage[data-layout="papers"] > .caps, .stage[data-layout="papers"] > .viz { width: min(1400px, 100%); }
+.stage[data-layout="papers"] .viz { margin-top: 14px; }
+#cone { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.side { position: absolute; left: 0; top: 0; bottom: 0; width: min(31%, 380px); pointer-events: none; }
+.when { position: absolute; left: 0; top: calc(16% + 13.5em * 1.18 + 3.4em); font: 400 13px var(--mono); color: var(--faint); }
+.feed { position: absolute; left: 0; right: 0; top: calc(16% + 13.5em); font-size: clamp(13px, 1.12vw, 16px); transition: opacity .5s ease; }
+.fl { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; opacity: 0; transform: translateY(2.35em); transition: transform .7s var(--ease), opacity .6s ease; color: var(--fg); }
+.fl > i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); transform: translateY(-1px); }
+.fl span { overflow: hidden; text-overflow: ellipsis; } .fl em { font-style: normal; color: var(--bad); font-size: .88em; }
+.fl.s-refuted > i { background: none; box-shadow: inset 0 0 0 2px var(--bad); } .fl.s-import > i { background: var(--imp); } .fl.s-theorem > i { background: #fff; } .fl.s-theorem span { font-weight: 600; }
+.tok { position: absolute; left: 0; top: calc(16% + 13.5em * 1.18 + 3.4em + 1.9em); font: 400 13px var(--mono); color: var(--faint); transition: opacity .4s ease; }
+.tok b { font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
+.is-lean .feed, .is-lean .when, .is-lean .tok { opacity: 0; }
+.lean { position: absolute; left: 0; right: 0; top: 26%; opacity: 0; transition: opacity .6s ease .3s; } .lean.on { opacity: 1; }
+.lean pre { margin: 0; font: 400 clamp(11.5px, .98vw, 14.5px)/1.55 var(--mono); color: var(--fg); white-space: pre; overflow: hidden; }
+.lean p { margin: 16px 0 0; font-size: clamp(13px, 1.05vw, 15px); line-height: 1.45; color: var(--soft); max-width: 34ch; }
+/* the theorem beside the top dot, set as mathematics */
+.thm { position: absolute; transform: translateY(-50%); white-space: nowrap; font: 400 clamp(18px, 1.75vw, 27px) "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; color: var(--fg); opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+.thm.on { opacity: 1; } .thm sub { font-size: .68em; }
+.key { position: absolute; left: 0; bottom: 0; display: flex; gap: 18px; font-size: 13px; color: var(--soft); pointer-events: none; }
+.key span { display: inline-flex; align-items: center; gap: 7px; } .key span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; }
+.k-claim::before { box-shadow: inset 0 0 0 2px var(--claim); } .k-ok::before { background: var(--ok); } .k-imp::before { background: var(--imp); } .k-bad::before { box-shadow: inset 0 0 0 2px var(--bad); }
+.k-lean { opacity: 0; transition: opacity .5s ease; } .k-lean.on { opacity: 1; } .k-lean::before { background: var(--lean); }
+.tip { position: absolute; z-index: 3; display: none; flex-direction: column; gap: 2px; padding: 8px 11px; border-radius: 8px; background: #1b2230; border: 1px solid var(--line); font-size: 12.5px; color: var(--soft); white-space: nowrap; pointer-events: none; }
+.tip.on { display: flex; } .tip b { color: var(--fg); font: 600 12.5px var(--mono); } .tip .bad { color: var(--bad); }
+
+/* ---------------------------------------------------------------- step 7: six papers
+   A box is the top half of a paper's front page. perry.js sets its size (--pw, --ph), its continuous corners (a
+   clip path) and the corner it grows from, so that a box in an outer column grows inward and nothing leaves the screen.
+   The page is dimmed until the pointer is on it: six white pages on a dark screen are hard on the eyes. */
+.papers { justify-content: center; align-items: center; }
+.shelf { display: grid; grid-template-columns: repeat(var(--cols, 3), var(--pw, 300px)); gap: var(--pg, 16px); }
+.paper { position: relative; display: block; width: var(--pw, 300px); height: var(--ph, 200px); background: #f1efe9; color: var(--fg); text-decoration: none; overflow: hidden; z-index: 0; opacity: 0; transition: opacity .3s ease, transform .5s var(--ease); }
+.papers.on .paper { opacity: 1; transition: opacity .55s ease calc(.35s + var(--i) * .09s), transform .5s var(--ease); }
+.paper img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; filter: brightness(.74); transition: filter .4s ease; }
+.paper .sq { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.paper .sq path { fill: none; stroke: #55617a; stroke-width: 2; } .paper.l4 .sq path { stroke: var(--lean); stroke-width: 4.5; }
+.info { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 5px; padding: 11px 15px 13px; background: rgba(16, 20, 27, .95); transform: translateY(102%); transition: transform .5s var(--ease); }
+.info b { font-size: clamp(12.5px, 1vw, 15px); line-height: 1.2; letter-spacing: -.01em; } .info sub { font-size: .7em; }
+.info span { font-size: clamp(10.5px, .8vw, 12px); line-height: 1.38; color: #c3cbd8; }
+.info em { font-style: normal; font-size: clamp(9.5px, .72vw, 10.5px); line-height: 1.3; color: var(--soft); } .paper.l4 .info em { color: var(--lean); }
+.paper:hover, .paper:focus-visible, .paper.hov { transform: scale(var(--grow, 1.2)); z-index: 2; outline: none; }
+.paper:hover img, .paper:focus-visible img, .paper.hov img { filter: none; }
+.paper:hover .info, .paper:focus-visible .info, .paper.hov .info { transform: none; }
+div.paper { cursor: default; }
+/* the folder under the boxes, and the list it opens */
+.shelf-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.more { display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 15px 0 13px; border: 1px solid #55617a; border-radius: 11px; background: none; color: var(--soft); font-weight: 600; font-size: 14px; cursor: pointer; transition: color .2s ease, border-color .2s ease, background-color .2s ease; }
+.more:hover, .more[aria-expanded="true"] { color: var(--fg); border-color: var(--soft); background: var(--panel); }
+.more svg { width: 19px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.more i { font: 400 12px var(--mono); font-style: normal; color: var(--faint); } .more[hidden] { display: none; }
+.more-panel { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(16, 20, 27, .88); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+.more-panel.on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.more-box { width: min(980px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 22px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
+.more-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; } .more-head b { font-size: 18px; letter-spacing: -.01em; }
+.more-head button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--soft); font-size: 22px; line-height: 1; cursor: pointer; } .more-head button:hover { color: var(--fg); }
+.more-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; }
+.more-row { display: flex; gap: 14px; align-items: flex-start; padding: 10px 8px; border-radius: 12px; color: var(--fg); text-decoration: none; transition: background-color .2s ease; }
+a.more-row:hover, a.more-row:focus-visible { background: #1d2431; }
+.more-row img { flex: none; width: 96px; height: 64px; object-fit: cover; object-position: top center; border-radius: 7px; filter: brightness(.8); }
+.more-row > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.more-row b { font-size: 14.5px; line-height: 1.25; } .more-row sub { font-size: .7em; }
+.more-row span span { font-size: 12.5px; line-height: 1.38; color: #c3cbd8; }
+.more-row em { font-style: normal; font-size: 11.5px; line-height: 1.3; color: var(--soft); }
+
+/* step 7: Perry in numbers. Eight figures, four by two, no boxes: a rule, the figure, what it counts, one line of gloss. */
+.numbers { justify-content: center; }
+.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(26px, 5.4vh, 56px) clamp(18px, 2.6vw, 40px); }
+.num { min-width: 0; border-top: 1px solid var(--line); padding-top: clamp(11px, 1.9vh, 18px); opacity: 0; transform: translateY(12px); transition: opacity .3s ease, transform 0s .3s; }
+.numbers.on .num { opacity: 1; transform: none; transition: opacity .55s ease, transform .7s var(--ease); transition-delay: calc(.35s + var(--i) * .09s); }
+.num b { display: block; font-weight: 700; font-size: clamp(30px, 4.3vw, 62px); line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num b small { font-size: .4em; font-weight: 600; letter-spacing: -.01em; margin-left: .3em; color: var(--soft); }
+.num.bad b { color: var(--bad); } .num.ok b { color: var(--ok); }
+.num h3 { margin: clamp(8px, 1.4vh, 13px) 0 0; font-weight: 600; font-size: clamp(14px, 1.25vw, 18px); line-height: 1.25; letter-spacing: -.01em; }
+.num p { margin: 5px 0 0; font-size: clamp(12.5px, 1.02vw, 14.5px); line-height: 1.4; color: var(--soft); }
+@media (max-height: 640px) { .num p { display: none; } }
+
+/* a step with a different layout: what is on screen fades out before the layout changes */
+.stage.swap .cap, .stage.swap .view { transition: opacity .24s ease, visibility 0s .24s; }
+
+@media (max-width: 760px) {
+  .stage { padding-top: 10px; } .count { display: none; } .next { padding: 9px 16px; } .home span { display: none; } .home::before { content: "Home"; }
+  .caps { min-height: 120px; padding-top: 14px; }
+  .more-list { grid-template-columns: 1fr; }
+  .numbers { justify-content: flex-start; overflow-y: auto; } .nums { grid-template-columns: 1fr 1fr; gap: 20px 14px; } .tok { top: auto; bottom: 54px; }
+  .roles { justify-content: flex-start; overflow-y: auto; } .cards { grid-template-columns: 1fr 1fr; gap: 9px; } .card { min-height: 0; padding: 13px 14px; }
+  .side { width: 100%; } .when { top: auto; bottom: 34px; } .feed, .lean { display: none; } .thm { display: none; } .key { flex-wrap: wrap; gap: 6px 14px; font-size: 12px; }
+}
+/* a short window: the three intro lines (the middle one takes two lines) still fit under the bar */
+@media (max-height: 800px) { .intro { gap: clamp(12px, 3.2vh, 24px); } .intro h2 { font-size: clamp(25px, min(4.6vw, 6.3vh), 46px); } .intro .row > span { margin-bottom: 4px; } .intro p { margin-top: 8px; max-width: 60ch; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+html.still *, html.still *::before, html.still *::after { transition: none !important; animation: none !important; }
